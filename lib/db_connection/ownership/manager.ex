@@ -180,7 +180,7 @@ defmodule DBConnection.Ownership.Manager do
     unallow_existing = Keyword.get(opts, :unallow_existing, false)
     kind = already_checked_out(checkouts, allow)
 
-    if !unallow_existing && kind do
+    if kind == :owner || (!unallow_existing && kind == :allowed) do
       {:reply, {:already, kind}, state}
     else
       case Map.get(checkouts, caller, :not_found) do
@@ -333,7 +333,7 @@ defmodule DBConnection.Ownership.Manager do
 
   defp owner_unallow(%{ets: ets, log: log} = state, caller, unallow, _ref, _proxy) do
     case Map.get(state.checkouts, unallow, :not_found) do
-      {_status, old_ref, old_proxy} ->
+      {:allowed, old_ref, old_proxy} ->
         if log do
           Logger.log(log, fn ->
             [
